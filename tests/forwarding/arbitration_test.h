@@ -63,11 +63,20 @@ public:
                          GetP4InfoFromParamOrSUT());
 
     // Push gnmi configuration / P4Info.
-    ASSERT_OK(pins_test::ConfigureSwitchPairAndReturnP4RuntimeSessionPair(
-                  GetParam().mirror_testbed->GetMirrorTestbed().Sut(),
-                  GetParam().mirror_testbed->GetMirrorTestbed().ControlSwitch(),
-                  GetParam().gnmi_config, p4_info)
-                  .status());
+    thinkit::MirrorTestbed& testbed =
+        GetParam().mirror_testbed->GetMirrorTestbed();
+    if (&testbed.Sut() == &testbed.ControlSwitch()) {
+      // Single-switch testbed: configuring the same switch twice in parallel
+      // would make the two P4RT sessions compete for primary.
+      ASSERT_OK(pins_test::ConfigureSwitchAndReturnP4RuntimeSession(
+                    testbed.Sut(), GetParam().gnmi_config, p4_info)
+                    .status());
+    } else {
+      ASSERT_OK(pins_test::ConfigureSwitchPairAndReturnP4RuntimeSessionPair(
+                    testbed.Sut(), testbed.ControlSwitch(),
+                    GetParam().gnmi_config, p4_info)
+                    .status());
+    }
 
     device_id_ = GetParam().mirror_testbed->GetMirrorTestbed().Sut().DeviceId();
     //  Sleep for one second, so that we are guaranteed to get a higher

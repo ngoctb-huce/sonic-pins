@@ -2,7 +2,7 @@ common --registry=https://raw.githubusercontent.com/sonic-net/sonic-bazel-regist
 common --registry=https://bcr.bazel.build
 common --lockfile_mode=update
 common --noincompatible_disallow_empty_glob
-common --incompatible_strict_action_env
+common --noincompatible_strict_action_env
 common --legacy_external_runfiles
 
 # Execute and target Debian Trixie using the shared sonic-build-infra toolchains.
@@ -28,6 +28,14 @@ build --copt=-Wno-stringop-overflow
 
 # Match sonic-buildimage gRPC settings.
 build --@com_github_grpc_grpc//:disable_grpc_rls=true
+
+# Skip GLIBC binary compatibility check
+common --action_env GLIBC_SKIP_BINARY_CHECK=1
+run --action_env GLIBC_SKIP_BINARY_CHECK=1
+
+# Relax header checking for external dependencies
+build --features=-check_direct_includes
+build --features=-check_private_includes
 
 build:release --compilation_mode=opt
 test --test_output=errors

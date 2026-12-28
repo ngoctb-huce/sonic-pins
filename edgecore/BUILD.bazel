@@ -1,0 +1,58 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+package(
+    default_visibility = ["//visibility:public"],
+    licenses = ["notice"],
+)
+
+cc_library(
+    name = "sut_only_testbed",
+    testonly = True,
+    hdrs = ["sut_only_testbed.h"],
+    copts = ["-std=c++20"],
+    deps = [
+        "//p4_infra/p4_runtime:p4_runtime_session",
+        "//thinkit:bazel_test_environment",
+        "//thinkit:mirror_testbed",
+        "//thinkit:mirror_testbed_fixture",
+        "//thinkit:switch",
+        "@com_github_gnmi//proto/gnmi:gnmi_cc_grpc_proto",
+        "@com_github_grpc_grpc//:grpc++",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
+        "@com_google_absl//absl/strings",
+        "@p4runtime//proto/p4/v1:p4runtime_cc_grpc",
+    ],
+)
+
+# Destructive: clears all P4RT entries on the switch it is pointed at. Tagged
+# `manual` so `bazel test //...` never touches a switch; run it explicitly, e.g.
+#   bazel test //edgecore:edgecore_sut_tests \
+#     --test_arg=--i_understand_tests_clear_p4rt_entries --test_output=all
+cc_test(
+    name = "edgecore_sut_tests",
+    testonly = True,
+    srcs = ["edgecore_sut_tests.cc"],
+    copts = ["-std=c++20"],
+    linkstatic = True,
+    tags = [
+        "exclusive",
+        "external",
+        "manual",
+        "requires-network",
+    ],
+    deps = [
+        ":sut_only_testbed",
+        "//tests/forwarding:arbitration_test",
+        "//tests/forwarding:p4info_push_test",
+        "//tests/lib:p4info_helper",
+        "//thinkit:mirror_testbed_fixture",
+        "@com_google_absl//absl/flags:flag",
+        "@com_google_absl//absl/flags:parse",
+        "@com_google_absl//absl/log",
+        "@com_google_absl//absl/log:check",
+        "@com_google_googletest//:gtest",
+        "@p4runtime//proto/p4/config/v1:p4info_cc_proto",
+    ],
+)

@@ -1,0 +1,14 @@
+--- BUILD.bazel
++++ BUILD.bazel
+@@ -72,6 +72,9 @@ cc_library(
+         "src/lib/record/ares_dns_name.c",
+         "src/lib/record/ares_dns_parse.c",
+     ],
++    data = [
++        ":ares_build_h",
++        ":ares_config_h",
++    ],
+     hdrs = [
+         "ares_build.h",
+         "ares_config.h",
+
